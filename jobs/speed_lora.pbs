@@ -1,0 +1,54 @@
+#!/bin/bash
+#PBS -N s_speedlora
+#PBS -q gpu
+#PBS -l select=1:ncpus=16:ngpus=1:mem=100gb
+#PBS -l walltime=02:30:00
+#PBS -j oe
+#PBS -m n
+# Does a merged LoRA model run at the same speed as the original? Both are measured in the same job, on the same GPU.
+# Results: results/speed-lora/<engine>/<Model>/<format> (original) and lora-<format> (merged LoRA model of SEED).
+# Usage: qsub [-v MODEL=org/name,SEED=42] jobs/speed_lora.pbs    (finished measurements are skipped)
+set -uo pipefail
+cd "${PBS_O_WORKDIR:?Submit with qsub from the project directory}"
+module purge; module load utils/python/3.12.2
+export LLAMA_LD=$(module load cuda/12.6 >/dev/null 2>&1; echo "$LD_LIBRARY_PATH")
+unset PYTHONPATH; export PYTHONNOUSERSITE=1 HF_HOME="$HOME/.cache/huggingface" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false
+export PYTORCH_ALLOC_CONF=expandable_segments:True VLLM_NO_USAGE_STATS=1 VLLM_WORKER_MULTIPROC_METHOD=spawn
+export no_proxy="localhost,127.0.0.1,::1" NO_PROXY="localhost,127.0.0.1,::1"
+MODEL=${MODEL:-meta-llama/Llama-3.2-3B-Instruct}; SEED=${SEED:-42}; N=${MODEL##*/}
+Q=envs/quant/bin/python; S=envs/serve/bin/python; BIN=tools/llama.cpp/build-gcc13/bin; BAD=0
+W=$(mktemp -d "${TMPDIR:?}/speedlora.XXXXXX"); trap 'rm -rf "$W"' EXIT
+echo "[$(date)] job=$PBS_JOBID host=$(hostname) model=$MODEL seed=$SEED tmp=$W"; nvidia-smi -L
+
+AD=models/lora/$N/seed$SEED; E=$($Q -c "import json; print(json.load(open('$AD/train.json'))['best_epoch'])") || exit 1
+mkdir -p "$W/m"; $Q src/train/merge_lora.py "$MODEL" "$AD/epoch$E" "$W/m/$N" || { echo "FAIL merge"; exit 1; }
+case $N in Qwen3.5*) MTP=--no-mtp;; *) MTP=;; esac
+$Q tools/llama.cpp/convert_hf_to_gguf.py "$W/m/$N" --outtype bf16 $MTP --outfile "$W/lora-BF16.gguf" > "$W/convert.log" 2>&1 || { echo "FAIL convert"; tail -5 "$W/convert.log"; exit 1; }
+ln -s "$PWD/models/quantized/$N/$N-BF16.gguf" "$W/BF16.gguf"
+
+for F in BF16 IQ4_XS Q2_K; do for K in "" lora-; do
+  [ $F = BF16 ] || LD_LIBRARY_PATH="$LLAMA_LD" $BIN/llama-quantize --imatrix "models/imatrix/$([ -n "$K" ] && echo lora-seed$SEED || echo base)/$N-general.imatrix.gguf" \
+    "$W/${K}BF16.gguf" "$W/$K$F.gguf" $F 16 > "$W/q.log" 2>&1 || { echo "FAIL quantize $K$F"; tail -3 "$W/q.log"; BAD=1; }
+done; done
+ls -lL "$W"/*.gguf
+
+measure() {  # engine, name, python, arguments
+  local E=$1 F=$2 PY=$3; shift 3; local R=speed-lora/$([ "$E" = llama.cpp ] && echo gguf || echo vllm)/$N/$F
+  [ -f "results/$R/speed.json" ] && { echo "skip $R"; return; }
+  mkdir -p "results/$R"
+  $PY src/eval/measure_speed.py --engine "$E" --model "$MODEL" --run "$R" "$@" > "results/$R/run.log" 2>&1 || { echo "FAIL measure $R"; tail -15 "results/$R/run.log"; BAD=1; }
+  grep -h '^RESULT' "results/$R/run.log"
+}
+for F in BF16 lora-BF16 IQ4_XS lora-IQ4_XS Q2_K lora-Q2_K; do measure llama.cpp $F $Q --path "$W/$F.gguf"; done
+measure llama.cpp BF16-again $Q --path "$W/BF16.gguf"
+
+for K in "" lora-; do
+  M=$MODEL; [ -n "$K" ] && M=$W/m/$N
+  $Q src/quantize/awq_gptq.py --model "$M" --method awq-w4 --calib-text "models/imatrix/base/$N-general.txt" --out "$W/${K}awq-w4" > "$W/awq.log" 2>&1 || { echo "FAIL quantize ${K}awq-w4"; tail -5 "$W/awq.log"; BAD=1; }
+done
+measure vllm BF16 $S
+measure vllm lora-BF16 $S --path "$W/m/$N"
+measure vllm awq-w4 $S --path "$W/awq-w4"
+measure vllm lora-awq-w4 $S --path "$W/lora-awq-w4"
+measure vllm BF16-again $S
+echo "[$(date)] done, failures=$BAD"; exit $BAD

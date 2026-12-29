@@ -1,6 +1,6 @@
 # quantized-json-parsing
 
-Code, data and results for the paper *How Low Can You Go? Quantization Limits of Small LLMs for JSON Extraction from Noisy Commands*.
+Code, data and results for the paper *How Low Can You Go? Quantization Limits of Small LLMs for JSON Extraction*.
 
 We measure how far five small language models can be compressed before they stop turning noisy shopping commands into correct JSON, with and without LoRA fine-tuning.
 
@@ -31,7 +31,9 @@ We measure how far five small language models can be compressed before they stop
 | `base`, `base-vllm` | original models in llama.cpp and vLLM |
 | `base-cal2`, `base-vllm-cal2` | the same with a second calibration sample |
 | `lora-seed42` to `44`, `lora-vllm-seed42` to `44` | LoRA models, three training seeds |
-| `speed` | time, energy and memory |
+| `speed` | time, energy and memory of the original models |
+| `speed-lora` | the same for one LoRA model (Llama 3.2 3B, seed 42) next to its original model |
+| `grouped_calibration.csv` | tests of task text against general text as calibration data |
 | `training` | training settings and validation loss |
 
 Each accuracy run has its own folder, `<set>/<model>/<format>__<calibration>/`, with `metrics.json` (settings and scores) and `outputs.jsonl.gz` (every model answer). The calibration is `none`, `general` (WikiText-2) or `task` (training commands). The `.csv` files collect all runs of a set.
@@ -47,6 +49,7 @@ pip install -r environments/analysis.txt
 python src/eval/restore_outputs.py   # scores all 820 runs again from the saved answers
 python src/paper/mcnemar.py          # significance tests
 python src/paper/grouped.py
+python src/paper/grouped_calibration.py
 python src/paper/tables_mdpi.py      # tables of the paper
 python src/paper/figures_mdpi.py     # figures of the paper
 ```
@@ -70,11 +73,12 @@ qsub -v MODEL=$M,SEED=42 jobs/lora.pbs                          # training, then
 qsub -v MODEL=$M,CALIB=none+general+task,SEED=42 jobs/grid_gguf.pbs
 qsub -v MODEL=$M,CALIB=none,SEED=42 jobs/grid_vllm.pbs
 qsub -v MODEL=$M,ENGINE=gguf jobs/speed.pbs                     # then ENGINE=vllm
+qsub -v MODEL=$M,SEED=42 jobs/speed_lora.pbs                    # needs the LoRA model and its llama.cpp results
 ```
 
 Jobs skip runs that already have results. To repeat a run, move its folder in `results/` away first. `SAMPLE=2` uses the second calibration sample.
 
-`src/eval/collect.py <set>`, `src/eval/collect_speed.py` and `src/eval/tradeoff.py` write the `.csv` files.
+`src/eval/collect.py <set>`, `src/eval/collect_speed.py speed` (or `speed-lora`) and `src/eval/tradeoff.py` write the `.csv` files.
 
 ## Scoring
 
