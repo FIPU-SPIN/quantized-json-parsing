@@ -1,0 +1,124 @@
+{
+ "run": "base-vllm/Qwen3.5-0.8B/bnb-int8__none",
+ "args": {
+  "model": "Qwen/Qwen3.5-0.8B",
+  "bnb": true,
+  "run": "base-vllm/Qwen3.5-0.8B/bnb-int8__none",
+  "split": "test",
+  "prompt": "few_shot",
+  "max_new": 64,
+  "limit": null
+ },
+ "engine": "vllm",
+ "engine_version": "0.32.0",
+ "gpu": "NVIDIA A100-SXM4-40GB, 565.57.01",
+ "date": "2026-12-25T06:29:26+00:00",
+ "file_bytes": 1112902060,
+ "lm_bytes": 1008771130,
+ "lm_bytes_estimated": false,
+ "quantization_config": {
+  "_load_in_4bit": false,
+  "_load_in_8bit": true,
+  "bnb_4bit_compute_dtype": "float32",
+  "bnb_4bit_quant_storage": "uint8",
+  "bnb_4bit_quant_type": "fp4",
+  "bnb_4bit_use_double_quant": false,
+  "llm_int8_enable_fp32_cpu_offload": false,
+  "llm_int8_has_fp16_weight": false,
+  "llm_int8_skip_modules": [
+   "lm_head",
+   "visual",
+   "vision_tower",
+   "vision_model",
+   "embed_vision",
+   "embedding_projection",
+   "embed_audio",
+   "audio_tower",
+   "multi_modal_projector"
+  ],
+  "llm_int8_threshold": 6.0,
+  "load_in_4bit": false,
+  "load_in_8bit": true,
+  "quant_method": "bitsandbytes"
+ },
+ "prompt_sample": "<|im_start|>system\nYou are a retail command parser. Extract the final intended cart action,\nproduct, and quantity from the user's command. When the user corrects an earlier\nstatement, use the final correction. Respond with only one JSON object that exactly\nmatches this schema: {\"action\": \"\", \"product\": \"\", \"quantity\": 0}.\nUse one of add, remove, or update for action. Do not include markdown or explanation.\n\nExamples:\nUser: Add two cartons of soy milk.\nOutput: {\"action\":\"add\",\"product\":\"soy milk\",\"quantity\":2}\n\nUser: Remove 3 apples from my cart.\nOutput: {\"action\":\"remove\",\"product\":\"apples\",\"quantity\":3}\n\nUser: Put 4 coffee bags in the cart, wait, make that 2.\nOutput: {\"action\":\"add\",\"product\":\"coffee bags\",\"quantity\":2}<|im_end|>\n<|im_start|>user\nPlace 30 rosemary sprigs, please.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+ "truncated": 0,
+ "seconds": 216.4,
+ "metrics": {
+  "tier_0": {
+   "n": 1200,
+   "emr": 76.25,
+   "emr_ci95": [
+    73.76,
+    78.57
+   ],
+   "schema_valid": 99.75,
+   "action": 77.42,
+   "product": 98.83,
+   "quantity": 98.5,
+   "valid_but_wrong": 23.5,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 0.83
+  },
+  "tier_1": {
+   "n": 1200,
+   "emr": 51.75,
+   "emr_ci95": [
+    48.92,
+    54.57
+   ],
+   "schema_valid": 99.75,
+   "action": 76.0,
+   "product": 73.42,
+   "quantity": 88.67,
+   "valid_but_wrong": 48.0,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 23.58
+  },
+  "tier_2": {
+   "n": 1200,
+   "emr": 73.0,
+   "emr_ci95": [
+    70.42,
+    75.44
+   ],
+   "schema_valid": 100.0,
+   "action": 74.33,
+   "product": 98.58,
+   "quantity": 98.58,
+   "valid_but_wrong": 27.0,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.33
+  },
+  "tier_3": {
+   "n": 1200,
+   "emr": 51.67,
+   "emr_ci95": [
+    48.84,
+    54.48
+   ],
+   "schema_valid": 99.83,
+   "action": 72.33,
+   "product": 98.42,
+   "quantity": 69.25,
+   "valid_but_wrong": 48.17,
+   "distractor_quantity": 27.5,
+   "copied_wrong_product": 1.25
+  },
+  "all": {
+   "n": 4800,
+   "emr": 63.17,
+   "emr_ci95": [
+    61.79,
+    64.52
+   ],
+   "schema_valid": 99.83,
+   "action": 75.02,
+   "product": 92.31,
+   "quantity": 88.75,
+   "valid_but_wrong": 36.67,
+   "distractor_quantity": 6.88,
+   "copied_wrong_product": 6.75
+  }
+ }
+}

@@ -1,0 +1,54 @@
+#!/bin/bash
+#PBS -N s_speed
+#PBS -q gpu
+#PBS -l select=1:ncpus=16:ngpus=1:mem=100gb
+#PBS -l walltime=04:00:00
+#PBS -j oe
+#PBS -m n
+# Speed, memory and energy: one model and one engine per job, so all formats run on the same GPU.
+# BF16 is measured first and again last (BF16-again): the difference shows drift during the job.
+# Usage: qsub -v MODEL=org/name,ENGINE=gguf|vllm[,FORMATS=Q4_K_M+Q2_K,OUT=speed-trial] jobs/speed.pbs
+# The type of calibration text does not change speed or size, so only the general text is used.
+set -uo pipefail
+cd "${PBS_O_WORKDIR:?Submit with qsub from the project directory}"
+module purge; module load utils/python/3.12.2
+export LLAMA_LD=$(module load cuda/12.6 >/dev/null 2>&1; echo "$LD_LIBRARY_PATH")
+unset PYTHONPATH; export PYTHONNOUSERSITE=1 HF_HOME="$HOME/.cache/huggingface" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false
+export PYTORCH_ALLOC_CONF=expandable_segments:True VLLM_NO_USAGE_STATS=1 VLLM_WORKER_MULTIPROC_METHOD=spawn
+export no_proxy="localhost,127.0.0.1,::1" NO_PROXY="localhost,127.0.0.1,::1"
+Q=envs/quant/bin/python; S=envs/serve/bin/python; BIN=tools/llama.cpp/build-gcc13/bin; N=${MODEL##*/}; OUT=${OUT:-speed}/$ENGINE/$N; BAD=0
+W=$(mktemp -d "${TMPDIR:?}/speed.XXXXXX"); trap 'rm -rf "$W"' EXIT; mkdir -p "results/$OUT"
+echo "[$(date)] job=$PBS_JOBID host=$(hostname) model=$MODEL engine=$ENGINE tmp=$W"; nvidia-smi -L
+case $ENGINE in
+  gguf) FORMATS=${FORMATS:-Q8_0+Q6_K+Q5_K_M+Q4_K_M+IQ4_XS+Q3_K_M+IQ3_XXS+Q2_K+IQ2_XXS+IQ1_S} ;;
+  vllm) FORMATS=${FORMATS:-bnb-nf4+bnb-int8+awq-w4+gptq-w4+gptq-w8} ;;
+  *) echo "FAIL unknown ENGINE"; exit 1 ;;
+esac
+for F in BF16 ${FORMATS//+/ } BF16-again; do
+  R=$OUT/$F; [ -f "results/$R/speed.json" ] && { echo "skip $R"; continue; }
+  mkdir -p "results/$R"; T=$SECONDS
+  if [ "$ENGINE" = gguf ]; then
+    SRC=models/quantized/$N/$N-BF16.gguf; P=$SRC
+    case $F in BF16*) ;; *) P=$W/$F.gguf
+      LD_LIBRARY_PATH="$LLAMA_LD" $BIN/llama-quantize --imatrix "models/imatrix/base/$N-general.imatrix.gguf" "$SRC" "$P" "$F" 16 > "results/$R/quantize.log" 2>&1 \
+        || { echo "FAIL quantize $R"; tail -3 "results/$R/quantize.log"; BAD=1; continue; } ;;
+    esac
+    PREP=$((SECONDS - T))
+    $Q src/eval/measure_speed.py --engine llama.cpp --model "$MODEL" --path "$P" --run "$R" > "results/$R/run.log" 2>&1 || { echo "FAIL measure $R"; tail -15 "results/$R/run.log"; BAD=1; }
+  else
+    A=()
+    case $F in
+      BF16*) ;;
+      bnb-nf4) A=(--bnb) ;;
+      bnb-int8) $Q src/quantize/bnb_int8.py "$MODEL" "$W/$F" > "results/$R/quantize.log" 2>&1 || { echo "FAIL quantize $R"; tail -5 "results/$R/quantize.log"; BAD=1; continue; }
+        A=(--bnb --path "$W/$F") ;;
+      *) $Q src/quantize/awq_gptq.py --model "$MODEL" --method "$F" --calib-text "models/imatrix/base/$N-general.txt" --out "$W/$F" > "results/$R/quantize.log" 2>&1 \
+          || { echo "FAIL quantize $R"; tail -5 "results/$R/quantize.log"; BAD=1; continue; }
+        A=(--path "$W/$F") ;;
+    esac
+    PREP=$((SECONDS - T))
+    $S src/eval/measure_speed.py --engine vllm --model "$MODEL" --run "$R" "${A[@]}" > "results/$R/run.log" 2>&1 || { echo "FAIL measure $R"; tail -15 "results/$R/run.log"; BAD=1; }
+  fi
+  grep -h '^RESULT' "results/$R/run.log"; echo "  prepare ${PREP}s, whole step $((SECONDS - T))s"; rm -rf "${W:?}/$F" "${W:?}/$F.gguf"
+done
+echo "[$(date)] done, failures=$BAD"; exit $BAD

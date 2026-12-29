@@ -1,0 +1,124 @@
+{
+ "run": "base-vllm/Llama-3.1-8B-Instruct/bnb-int8__none",
+ "args": {
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "bnb": true,
+  "run": "base-vllm/Llama-3.1-8B-Instruct/bnb-int8__none",
+  "split": "test",
+  "prompt": "few_shot",
+  "max_new": 64,
+  "limit": null
+ },
+ "engine": "vllm",
+ "engine_version": "0.32.0",
+ "gpu": "NVIDIA A100-SXM4-40GB, 565.57.01",
+ "date": "2026-12-25T06:49:56+00:00",
+ "file_bytes": 9086787056,
+ "lm_bytes": 9086705888,
+ "lm_bytes_estimated": false,
+ "quantization_config": {
+  "_load_in_4bit": false,
+  "_load_in_8bit": true,
+  "bnb_4bit_compute_dtype": "float32",
+  "bnb_4bit_quant_storage": "uint8",
+  "bnb_4bit_quant_type": "fp4",
+  "bnb_4bit_use_double_quant": false,
+  "llm_int8_enable_fp32_cpu_offload": false,
+  "llm_int8_has_fp16_weight": false,
+  "llm_int8_skip_modules": [
+   "lm_head",
+   "visual",
+   "vision_tower",
+   "vision_model",
+   "embed_vision",
+   "embedding_projection",
+   "embed_audio",
+   "audio_tower",
+   "multi_modal_projector"
+  ],
+  "llm_int8_threshold": 6.0,
+  "load_in_4bit": false,
+  "load_in_8bit": true,
+  "quant_method": "bitsandbytes"
+ },
+ "prompt_sample": "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\nYou are a retail command parser. Extract the final intended cart action,\nproduct, and quantity from the user's command. When the user corrects an earlier\nstatement, use the final correction. Respond with only one JSON object that exactly\nmatches this schema: {\"action\": \"\", \"product\": \"\", \"quantity\": 0}.\nUse one of add, remove, or update for action. Do not include markdown or explanation.\n\nExamples:\nUser: Add two cartons of soy milk.\nOutput: {\"action\":\"add\",\"product\":\"soy milk\",\"quantity\":2}\n\nUser: Remove 3 apples from my cart.\nOutput: {\"action\":\"remove\",\"product\":\"apples\",\"quantity\":3}\n\nUser: Put 4 coffee bags in the cart, wait, make that 2.\nOutput: {\"action\":\"add\",\"product\":\"coffee bags\",\"quantity\":2}<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nPlace 30 rosemary sprigs, please.<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
+ "truncated": 4,
+ "seconds": 245.2,
+ "metrics": {
+  "tier_0": {
+   "n": 1200,
+   "emr": 93.83,
+   "emr_ci95": [
+    92.33,
+    95.06
+   ],
+   "schema_valid": 99.0,
+   "action": 95.08,
+   "product": 97.83,
+   "quantity": 98.08,
+   "valid_but_wrong": 5.17,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.0
+  },
+  "tier_1": {
+   "n": 1200,
+   "emr": 66.33,
+   "emr_ci95": [
+    63.61,
+    68.95
+   ],
+   "schema_valid": 96.67,
+   "action": 89.08,
+   "product": 72.5,
+   "quantity": 91.08,
+   "valid_but_wrong": 30.33,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 23.25
+  },
+  "tier_2": {
+   "n": 1200,
+   "emr": 93.17,
+   "emr_ci95": [
+    91.6,
+    94.46
+   ],
+   "schema_valid": 98.58,
+   "action": 94.92,
+   "product": 97.33,
+   "quantity": 96.92,
+   "valid_but_wrong": 5.42,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.08
+  },
+  "tier_3": {
+   "n": 1200,
+   "emr": 87.5,
+   "emr_ci95": [
+    85.51,
+    89.25
+   ],
+   "schema_valid": 99.5,
+   "action": 89.33,
+   "product": 98.17,
+   "quantity": 98.75,
+   "valid_but_wrong": 12.0,
+   "distractor_quantity": 0.42,
+   "copied_wrong_product": 1.08
+  },
+  "all": {
+   "n": 4800,
+   "emr": 85.21,
+   "emr_ci95": [
+    84.18,
+    86.18
+   ],
+   "schema_valid": 98.44,
+   "action": 92.1,
+   "product": 91.46,
+   "quantity": 96.21,
+   "valid_but_wrong": 13.23,
+   "distractor_quantity": 0.1,
+   "copied_wrong_product": 6.6
+  }
+ }
+}

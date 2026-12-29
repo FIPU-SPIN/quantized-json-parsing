@@ -1,0 +1,140 @@
+{
+ "run": "lora-vllm-seed43/gemma-4-12B-it/gptq-w4__general",
+ "args": {
+  "model": "google/gemma-4-12B-it",
+  "bnb": false,
+  "run": "lora-vllm-seed43/gemma-4-12B-it/gptq-w4__general",
+  "split": "test",
+  "prompt": "few_shot",
+  "max_new": 64,
+  "limit": null
+ },
+ "engine": "vllm",
+ "engine_version": "0.32.0",
+ "gpu": "NVIDIA A100-SXM4-40GB, 565.57.01",
+ "date": "2026-12-27T22:33:16+00:00",
+ "file_bytes": 9753294184,
+ "lm_bytes": 7635096288,
+ "lm_bytes_estimated": false,
+ "quantization_config": {
+  "config_groups": {
+   "group_0": {
+    "format": "pack-quantized",
+    "input_activations": null,
+    "output_activations": null,
+    "targets": [
+     "Linear"
+    ],
+    "weights": {
+     "actorder": "static",
+     "dynamic": false,
+     "group_size": 128,
+     "num_bits": 4,
+     "observer": "imatrix_mse",
+     "observer_kwargs": {
+      "magnitude_normalization": true,
+      "norm": 2.8
+     },
+     "strategy": "group",
+     "symmetric": true,
+     "type": "int"
+    }
+   }
+  },
+  "format": "pack-quantized",
+  "global_compression_ratio": null,
+  "ignore": [
+   "model.vision_embedder.patch_dense",
+   "model.embed_vision.embedding_projection",
+   "model.embed_audio.embedding_projection",
+   "lm_head"
+  ],
+  "kv_cache_scheme": null,
+  "moe_sparsity_config": null,
+  "quant_method": "compressed-tensors",
+  "quantization_status": "compressed",
+  "sparsity_config": {},
+  "transform_config": {},
+  "version": "0.21.0"
+ },
+ "prompt_sample": "<bos><|turn>system\nYou are a retail command parser. Extract the final intended cart action,\nproduct, and quantity from the user's command. When the user corrects an earlier\nstatement, use the final correction. Respond with only one JSON object that exactly\nmatches this schema: {\"action\": \"\", \"product\": \"\", \"quantity\": 0}.\nUse one of add, remove, or update for action. Do not include markdown or explanation.\n\nExamples:\nUser: Add two cartons of soy milk.\nOutput: {\"action\":\"add\",\"product\":\"soy milk\",\"quantity\":2}\n\nUser: Remove 3 apples from my cart.\nOutput: {\"action\":\"remove\",\"product\":\"apples\",\"quantity\":3}\n\nUser: Put 4 coffee bags in the cart, wait, make that 2.\nOutput: {\"action\":\"add\",\"product\":\"coffee bags\",\"quantity\":2}<turn|>\n<|turn>user\nPlace 30 rosemary sprigs, please.<turn|>\n<|turn>model\n<|channel>thought\n<channel|>",
+ "truncated": 0,
+ "seconds": 151.8,
+ "metrics": {
+  "tier_0": {
+   "n": 1200,
+   "emr": 94.0,
+   "emr_ci95": [
+    92.51,
+    95.21
+   ],
+   "schema_valid": 100.0,
+   "action": 100.0,
+   "product": 97.83,
+   "quantity": 96.0,
+   "valid_but_wrong": 6.0,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.67
+  },
+  "tier_1": {
+   "n": 1200,
+   "emr": 87.17,
+   "emr_ci95": [
+    85.16,
+    88.94
+   ],
+   "schema_valid": 100.0,
+   "action": 99.42,
+   "product": 93.92,
+   "quantity": 93.17,
+   "valid_but_wrong": 12.83,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.83
+  },
+  "tier_2": {
+   "n": 1200,
+   "emr": 93.42,
+   "emr_ci95": [
+    91.87,
+    94.69
+   ],
+   "schema_valid": 100.0,
+   "action": 99.67,
+   "product": 97.67,
+   "quantity": 95.58,
+   "valid_but_wrong": 6.58,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.83
+  },
+  "tier_3": {
+   "n": 1200,
+   "emr": 97.08,
+   "emr_ci95": [
+    95.97,
+    97.9
+   ],
+   "schema_valid": 100.0,
+   "action": 100.0,
+   "product": 97.92,
+   "quantity": 99.17,
+   "valid_but_wrong": 2.92,
+   "distractor_quantity": 0.08,
+   "copied_wrong_product": 1.58
+  },
+  "all": {
+   "n": 4800,
+   "emr": 92.92,
+   "emr_ci95": [
+    92.16,
+    93.61
+   ],
+   "schema_valid": 100.0,
+   "action": 99.77,
+   "product": 96.83,
+   "quantity": 95.98,
+   "valid_but_wrong": 7.08,
+   "distractor_quantity": 0.02,
+   "copied_wrong_product": 1.73
+  }
+ }
+}

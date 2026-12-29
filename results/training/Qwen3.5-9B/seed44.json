@@ -1,0 +1,44 @@
+{
+ "args": {
+  "model": "Qwen/Qwen3.5-9B",
+  "seed": 44,
+  "check": null,
+  "epochs": 3,
+  "lr": 0.0001,
+  "batch": 16,
+  "micro": 16,
+  "checkpointing": true,
+  "max_steps": null,
+  "val_limit": null,
+  "log_every": null,
+  "no_guard": false
+ },
+ "best_epoch": 2,
+ "log": [
+  {
+   "epoch": 0,
+   "val_loss": 0.04214688551656501
+  },
+  {
+   "epoch": 1,
+   "step": 2400,
+   "val_loss": 0.0002870675283539843
+  },
+  {
+   "epoch": 2,
+   "step": 4800,
+   "val_loss": 7.300784263105784e-05
+  },
+  {
+   "epoch": 3,
+   "step": 7200,
+   "val_loss": 0.0001882068818322172
+  }
+ ],
+ "steps": 7200,
+ "targets": 248,
+ "trainable": 86556672,
+ "seconds": 19556,
+ "peak_gib": 21.5,
+ "torch": "2.14.1+cu126"
+}

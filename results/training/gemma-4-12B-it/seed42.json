@@ -1,0 +1,44 @@
+{
+ "args": {
+  "model": "google/gemma-4-12B-it",
+  "seed": 42,
+  "check": null,
+  "epochs": 3,
+  "lr": 0.0001,
+  "batch": 16,
+  "micro": 8,
+  "checkpointing": true,
+  "max_steps": null,
+  "val_limit": null,
+  "log_every": null,
+  "no_guard": false
+ },
+ "best_epoch": 3,
+ "log": [
+  {
+   "epoch": 0,
+   "val_loss": 0.06491674289475262
+  },
+  {
+   "epoch": 1,
+   "step": 2400,
+   "val_loss": 0.0005621342411591455
+  },
+  {
+   "epoch": 2,
+   "step": 4800,
+   "val_loss": 0.0002420933266934926
+  },
+  {
+   "epoch": 3,
+   "step": 7200,
+   "val_loss": 0.00018442247210412452
+  }
+ ],
+ "steps": 7200,
+ "targets": 328,
+ "trainable": 131137536,
+ "seconds": 23796,
+ "peak_gib": 27.0,
+ "torch": "2.14.1+cu126"
+}

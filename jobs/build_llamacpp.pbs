@@ -1,0 +1,21 @@
+#!/bin/bash
+#PBS -N build_llamacpp
+#PBS -q gpu
+#PBS -l select=1:ncpus=16:ngpus=1:mem=64gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+#PBS -m n
+# Builds llama.cpp (tag b13638) with CUDA. Get the source first:
+#   git clone --depth 1 --branch b13638 https://github.com/ggml-org/llama.cpp tools/llama.cpp
+set -euo pipefail
+cd "${PBS_O_WORKDIR:?Submit with qsub from the project directory}"
+module purge
+module load utils/python/3.12.2 gcc-native/13.2 cuda/12.6
+export PATH="$PWD/envs/quant/bin:$PATH"  # cmake and ninja
+SRC=tools/llama.cpp
+CXX13=$(command -v g++); [ "$($CXX13 -dumpversion)" = 13 ] || { echo "ERROR: need GCC 13, found $CXX13"; exit 1; }
+cmake -S $SRC -B $SRC/build-gcc13 -G Ninja -DCMAKE_C_COMPILER=$(command -v gcc) -DCMAKE_CXX_COMPILER=$CXX13 -DCMAKE_CUDA_HOST_COMPILER=$CXX13 -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON \
+  -DCMAKE_CUDA_ARCHITECTURES=80 -DBUILD_SHARED_LIBS=OFF -DLLAMA_CURL=OFF \
+  -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_WEBUI=OFF -DLLAMA_BUILD_TESTS=OFF
+cmake --build $SRC/build-gcc13 -j 16 --target llama-server llama-quantize llama-imatrix -- -k 0
+$SRC/build-gcc13/bin/llama-server --version

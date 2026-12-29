@@ -1,0 +1,45 @@
+#!/bin/bash
+#PBS -N v_grid
+#PBS -q gpu
+#PBS -l select=1:ncpus=16:ngpus=1:mem=120gb
+#PBS -l walltime=04:00:00
+#PBS -j oe
+#PBS -m n
+# vLLM grid, one model and one calibration type per job; finished runs are skipped, so it can be resubmitted.
+# Usage: qsub -v MODEL=org/name,CALIB=none|general|task[,SEED=42,LIMIT=10,OUT=canary-vllm] jobs/grid_vllm.pbs
+# SEED = use the merged LoRA model of that seed instead of the original model
+# SAMPLE=2 = second, separate calibration sample (original models only); results go to base-vllm-cal2
+set -uo pipefail
+cd "${PBS_O_WORKDIR:?Submit with qsub from the project directory}"
+module purge; module load utils/python/3.12.2
+unset PYTHONPATH; export PYTHONNOUSERSITE=1 HF_HOME="$HOME/.cache/huggingface" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false
+export PYTORCH_ALLOC_CONF=expandable_segments:True VLLM_NO_USAGE_STATS=1 VLLM_WORKER_MULTIPROC_METHOD=spawn
+export no_proxy="localhost,127.0.0.1,::1" NO_PROXY="localhost,127.0.0.1,::1"
+Q=envs/quant/bin/python; S=envs/serve/bin/python; N=${MODEL##*/}; OUT=${OUT:-${SEED:+lora-vllm-seed$SEED}}; OUT=${OUT:-base-vllm${SAMPLE:+-cal$SAMPLE}}; BAD=0
+[ -n "${SEED:-}" ] && [ -n "${SAMPLE:-}" ] && { echo "FAIL SEED and SAMPLE together are not supported"; exit 1; }
+W=$(mktemp -d "${TMPDIR:?}/vllm.XXXXXX"); trap 'rm -rf "$W"' EXIT; mkdir -p "results/$OUT/$N"
+echo "[$(date)] job=$PBS_JOBID host=$(hostname) model=$MODEL calib=$CALIB tmp=$W"; nvidia-smi -L
+for e in $Q $S; do $e -c "import torch; assert torch.cuda.is_available()" || { echo "FAIL no CUDA in $e"; exit 1; }; done
+if [ -n "${SEED:-}" ]; then  # LoRA specialist: merge the best epoch into the original weights, only in $TMPDIR
+  AD=models/lora/$N/seed$SEED; E=$($Q -c "import json; print(json.load(open('$AD/train.json'))['best_epoch'])") || exit 1
+  echo "adapter $AD/epoch$E"; mkdir -p "$W/m"; $Q src/train/merge_lora.py "$MODEL" "$AD/epoch$E" "$W/m/$N" || { echo "FAIL merge"; exit 1; }
+  M=$W/m/$N; P=(--path "$M")
+else M=$MODEL; P=(); fi
+case $CALIB in none) FORMATS="BF16 bnb-nf4 bnb-int8";; general|task) FORMATS="awq-w4 gptq-w4 gptq-w8";; *) echo "FAIL unknown CALIB"; exit 1;; esac
+for F in $FORMATS; do
+  R=$OUT/$N/${F}__$CALIB; [ -f "results/$R/metrics.json" ] && { echo "skip $R"; continue; }
+  mkdir -p "results/$R"; A=()
+  case $F in
+    BF16) A=("${P[@]}") ;;
+    bnb-nf4) A=(--bnb "${P[@]}") ;;
+    bnb-int8) $Q src/quantize/bnb_int8.py "$M" "$W/$F" > "results/$R/quantize.log" 2>&1 || { echo "FAIL quantize $R"; tail -5 "results/$R/quantize.log"; BAD=1; continue; }
+      A=(--bnb --path "$W/$F") ;;
+    *) $Q src/quantize/awq_gptq.py --model "$M" --method $F --calib-text "models/imatrix/base${SAMPLE:+-cal$SAMPLE}/$N-$CALIB.txt" --out "$W/$F" > "results/$R/quantize.log" 2>&1 \
+        || { echo "FAIL quantize $R"; tail -5 "results/$R/quantize.log"; BAD=1; continue; }
+      A=(--path "$W/$F") ;;
+  esac
+  grep -h '^RESULT' "results/$R/quantize.log" 2>/dev/null
+  $S src/eval/run_vllm.py --model "$MODEL" --run "$R" "${A[@]}" ${LIMIT:+--limit $LIMIT} > "results/$R/vllm.log" 2>&1 || { echo "FAIL eval $R"; tail -15 "results/$R/vllm.log"; BAD=1; }
+  grep -h '^RESULT' "results/$R/vllm.log"; rm -rf "${W:?}/$F"
+done
+echo "[$(date)] done, failures=$BAD"; exit $BAD

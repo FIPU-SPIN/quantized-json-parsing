@@ -1,0 +1,10 @@
+__pycache__/
+/envs/
+/tools/
+/models/
+/logs/
+/paper/
+/data/calibration/
+/results/**/outputs.jsonl
+/results/**/*.log
+*.o[0-9]*

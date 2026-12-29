@@ -1,0 +1,202 @@
+{
+ "run": "lora-vllm-seed44/Qwen3.5-0.8B/gptq-w8__task",
+ "args": {
+  "model": "Qwen/Qwen3.5-0.8B",
+  "bnb": false,
+  "run": "lora-vllm-seed44/Qwen3.5-0.8B/gptq-w8__task",
+  "split": "test",
+  "prompt": "few_shot",
+  "max_new": 64,
+  "limit": null
+ },
+ "engine": "vllm",
+ "engine_version": "0.32.0",
+ "gpu": "NVIDIA A100-SXM4-40GB, 565.57.01",
+ "date": "2026-12-27T23:47:26+00:00",
+ "file_bytes": 1257149296,
+ "lm_bytes": 1014949408,
+ "lm_bytes_estimated": false,
+ "quantization_config": {
+  "config_groups": {
+   "group_0": {
+    "format": "pack-quantized",
+    "input_activations": null,
+    "output_activations": null,
+    "targets": [
+     "Linear"
+    ],
+    "weights": {
+     "actorder": "static",
+     "dynamic": false,
+     "group_size": 128,
+     "num_bits": 8,
+     "observer": "imatrix_mse",
+     "observer_kwargs": {
+      "magnitude_normalization": true,
+      "norm": 2.8
+     },
+     "strategy": "group",
+     "symmetric": true,
+     "type": "int"
+    }
+   }
+  },
+  "format": "pack-quantized",
+  "global_compression_ratio": null,
+  "ignore": [
+   "model.visual.blocks.0.attn.qkv",
+   "model.visual.blocks.0.attn.proj",
+   "model.visual.blocks.0.mlp.linear_fc1",
+   "model.visual.blocks.0.mlp.linear_fc2",
+   "model.visual.blocks.1.attn.qkv",
+   "model.visual.blocks.1.attn.proj",
+   "model.visual.blocks.1.mlp.linear_fc1",
+   "model.visual.blocks.1.mlp.linear_fc2",
+   "model.visual.blocks.2.attn.qkv",
+   "model.visual.blocks.2.attn.proj",
+   "model.visual.blocks.2.mlp.linear_fc1",
+   "model.visual.blocks.2.mlp.linear_fc2",
+   "model.visual.blocks.3.attn.qkv",
+   "model.visual.blocks.3.attn.proj",
+   "model.visual.blocks.3.mlp.linear_fc1",
+   "model.visual.blocks.3.mlp.linear_fc2",
+   "model.visual.blocks.4.attn.qkv",
+   "model.visual.blocks.4.attn.proj",
+   "model.visual.blocks.4.mlp.linear_fc1",
+   "model.visual.blocks.4.mlp.linear_fc2",
+   "model.visual.blocks.5.attn.qkv",
+   "model.visual.blocks.5.attn.proj",
+   "model.visual.blocks.5.mlp.linear_fc1",
+   "model.visual.blocks.5.mlp.linear_fc2",
+   "model.visual.blocks.6.attn.qkv",
+   "model.visual.blocks.6.attn.proj",
+   "model.visual.blocks.6.mlp.linear_fc1",
+   "model.visual.blocks.6.mlp.linear_fc2",
+   "model.visual.blocks.7.attn.qkv",
+   "model.visual.blocks.7.attn.proj",
+   "model.visual.blocks.7.mlp.linear_fc1",
+   "model.visual.blocks.7.mlp.linear_fc2",
+   "model.visual.blocks.8.attn.qkv",
+   "model.visual.blocks.8.attn.proj",
+   "model.visual.blocks.8.mlp.linear_fc1",
+   "model.visual.blocks.8.mlp.linear_fc2",
+   "model.visual.blocks.9.attn.qkv",
+   "model.visual.blocks.9.attn.proj",
+   "model.visual.blocks.9.mlp.linear_fc1",
+   "model.visual.blocks.9.mlp.linear_fc2",
+   "model.visual.blocks.10.attn.qkv",
+   "model.visual.blocks.10.attn.proj",
+   "model.visual.blocks.10.mlp.linear_fc1",
+   "model.visual.blocks.10.mlp.linear_fc2",
+   "model.visual.blocks.11.attn.qkv",
+   "model.visual.blocks.11.attn.proj",
+   "model.visual.blocks.11.mlp.linear_fc1",
+   "model.visual.blocks.11.mlp.linear_fc2",
+   "model.visual.merger.linear_fc1",
+   "model.visual.merger.linear_fc2",
+   "lm_head",
+   "mtp.layers.0.self_attn.q_proj",
+   "mtp.layers.0.mlp.down_proj",
+   "mtp.layers.0.mlp.gate_proj",
+   "mtp.layers.0.mlp.up_proj",
+   "mtp.fc",
+   "mtp.layers.0.self_attn.o_proj",
+   "mtp.layers.0.self_attn.k_proj",
+   "mtp.layers.0.self_attn.v_proj",
+   "mtp.layers.0.input_layernorm",
+   "mtp.layers.0.post_attention_layernorm",
+   "mtp.norm",
+   "mtp.pre_fc_norm_embedding",
+   "mtp.pre_fc_norm_hidden",
+   "mtp.layers.0.self_attn.k_norm",
+   "mtp.layers.0.self_attn.q_norm"
+  ],
+  "kv_cache_scheme": null,
+  "moe_sparsity_config": null,
+  "quant_method": "compressed-tensors",
+  "quantization_status": "compressed",
+  "sparsity_config": {},
+  "transform_config": {},
+  "version": "0.21.0"
+ },
+ "prompt_sample": "<|im_start|>system\nYou are a retail command parser. Extract the final intended cart action,\nproduct, and quantity from the user's command. When the user corrects an earlier\nstatement, use the final correction. Respond with only one JSON object that exactly\nmatches this schema: {\"action\": \"\", \"product\": \"\", \"quantity\": 0}.\nUse one of add, remove, or update for action. Do not include markdown or explanation.\n\nExamples:\nUser: Add two cartons of soy milk.\nOutput: {\"action\":\"add\",\"product\":\"soy milk\",\"quantity\":2}\n\nUser: Remove 3 apples from my cart.\nOutput: {\"action\":\"remove\",\"product\":\"apples\",\"quantity\":3}\n\nUser: Put 4 coffee bags in the cart, wait, make that 2.\nOutput: {\"action\":\"add\",\"product\":\"coffee bags\",\"quantity\":2}<|im_end|>\n<|im_start|>user\nPlace 30 rosemary sprigs, please.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+ "truncated": 0,
+ "seconds": 52.9,
+ "metrics": {
+  "tier_0": {
+   "n": 1200,
+   "emr": 86.25,
+   "emr_ci95": [
+    84.19,
+    88.08
+   ],
+   "schema_valid": 100.0,
+   "action": 98.33,
+   "product": 89.0,
+   "quantity": 98.42,
+   "valid_but_wrong": 13.75,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.0
+  },
+  "tier_1": {
+   "n": 1200,
+   "emr": 70.33,
+   "emr_ci95": [
+    67.69,
+    72.85
+   ],
+   "schema_valid": 100.0,
+   "action": 96.92,
+   "product": 75.58,
+   "quantity": 94.83,
+   "valid_but_wrong": 29.67,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.5
+  },
+  "tier_2": {
+   "n": 1200,
+   "emr": 86.67,
+   "emr_ci95": [
+    84.63,
+    88.47
+   ],
+   "schema_valid": 100.0,
+   "action": 99.17,
+   "product": 89.25,
+   "quantity": 97.83,
+   "valid_but_wrong": 13.33,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 0.83
+  },
+  "tier_3": {
+   "n": 1200,
+   "emr": 88.42,
+   "emr_ci95": [
+    86.48,
+    90.11
+   ],
+   "schema_valid": 100.0,
+   "action": 99.42,
+   "product": 89.92,
+   "quantity": 98.92,
+   "valid_but_wrong": 11.58,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 0.67
+  },
+  "all": {
+   "n": 4800,
+   "emr": 82.92,
+   "emr_ci95": [
+    81.83,
+    83.95
+   ],
+   "schema_valid": 100.0,
+   "action": 98.46,
+   "product": 85.94,
+   "quantity": 97.5,
+   "valid_but_wrong": 17.08,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 1.0
+  }
+ }
+}

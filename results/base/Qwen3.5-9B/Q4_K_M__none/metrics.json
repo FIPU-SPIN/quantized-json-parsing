@@ -1,0 +1,99 @@
+{
+ "run": "base/Qwen3.5-9B/Q4_K_M__none",
+ "args": {
+  "model": "Qwen/Qwen3.5-9B",
+  "run": "base/Qwen3.5-9B/Q4_K_M__none",
+  "split": "test",
+  "prompt": "few_shot",
+  "template": "official",
+  "schema": false,
+  "max_new": 64,
+  "parallel": 16,
+  "limit": null
+ },
+ "engine": "llama.cpp",
+ "engine_commit": "cbe12fcefd4a7380bc3fafce8b91f6309e0f79f4",
+ "gpu": "NVIDIA A100-SXM4-40GB, 565.57.01",
+ "date": "2026-12-25T02:40:09+00:00",
+ "file_bytes": 5681018336,
+ "prompt_sample": "<|im_start|>system\nYou are a retail command parser. Extract the final intended cart action,\nproduct, and quantity from the user's command. When the user corrects an earlier\nstatement, use the final correction. Respond with only one JSON object that exactly\nmatches this schema: {\"action\": \"\", \"product\": \"\", \"quantity\": 0}.\nUse one of add, remove, or update for action. Do not include markdown or explanation.\n\nExamples:\nUser: Add two cartons of soy milk.\nOutput: {\"action\":\"add\",\"product\":\"soy milk\",\"quantity\":2}\n\nUser: Remove 3 apples from my cart.\nOutput: {\"action\":\"remove\",\"product\":\"apples\",\"quantity\":3}\n\nUser: Put 4 coffee bags in the cart, wait, make that 2.\nOutput: {\"action\":\"add\",\"product\":\"coffee bags\",\"quantity\":2}<|im_end|>\n<|im_start|>user\nPlace 30 rosemary sprigs, please.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+ "truncated": 0,
+ "seconds": 606.0,
+ "metrics": {
+  "tier_0": {
+   "n": 1200,
+   "emr": 95.58,
+   "emr_ci95": [
+    94.27,
+    96.61
+   ],
+   "schema_valid": 100.0,
+   "action": 96.83,
+   "product": 99.5,
+   "quantity": 98.75,
+   "valid_but_wrong": 4.42,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 0.5
+  },
+  "tier_1": {
+   "n": 1200,
+   "emr": 70.75,
+   "emr_ci95": [
+    68.11,
+    73.25
+   ],
+   "schema_valid": 99.75,
+   "action": 95.25,
+   "product": 76.33,
+   "quantity": 93.67,
+   "valid_but_wrong": 29.0,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 22.83
+  },
+  "tier_2": {
+   "n": 1200,
+   "emr": 95.42,
+   "emr_ci95": [
+    94.08,
+    96.46
+   ],
+   "schema_valid": 100.0,
+   "action": 96.58,
+   "product": 99.17,
+   "quantity": 98.58,
+   "valid_but_wrong": 4.58,
+   "distractor_quantity": 0.0,
+   "copied_wrong_product": 0.83
+  },
+  "tier_3": {
+   "n": 1200,
+   "emr": 86.25,
+   "emr_ci95": [
+    84.19,
+    88.08
+   ],
+   "schema_valid": 100.0,
+   "action": 86.58,
+   "product": 99.25,
+   "quantity": 99.67,
+   "valid_but_wrong": 13.75,
+   "distractor_quantity": 0.08,
+   "copied_wrong_product": 0.75
+  },
+  "all": {
+   "n": 4800,
+   "emr": 87.0,
+   "emr_ci95": [
+    86.02,
+    87.92
+   ],
+   "schema_valid": 99.94,
+   "action": 93.81,
+   "product": 93.56,
+   "quantity": 97.67,
+   "valid_but_wrong": 12.94,
+   "distractor_quantity": 0.02,
+   "copied_wrong_product": 6.23
+  }
+ }
+}

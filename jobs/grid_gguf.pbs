@@ -1,0 +1,56 @@
+#!/bin/bash
+#PBS -N g_gguf
+#PBS -q gpu
+#PBS -l select=1:ncpus=16:ngpus=1:mem=100gb
+#PBS -l walltime=08:00:00
+#PBS -j oe
+#PBS -m n
+# GGUF grid, one model and one calibration type per job; finished runs are skipped, so it can be resubmitted.
+# Usage: qsub -v MODEL=org/name,CALIB=none|general|task[,SEED=42,LIMIT=10,OUT=canary] jobs/grid_gguf.pbs   (CALIB accepts a+b)
+# SEED = use the merged LoRA model of that seed instead of the original model
+# SAMPLE=2 = second, separate calibration sample (original models only); results go to base-cal2
+set -uo pipefail
+cd "${PBS_O_WORKDIR:?Submit with qsub from the project directory}"
+module purge; module load utils/python/3.12.2
+export LLAMA_LD=$(module load cuda/12.6 >/dev/null 2>&1; echo "$LD_LIBRARY_PATH")
+unset PYTHONPATH; export PYTHONNOUSERSITE=1 HF_HOME="$HOME/.cache/huggingface" HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+export no_proxy="localhost,127.0.0.1,::1" NO_PROXY="localhost,127.0.0.1,::1"
+PY=envs/quant/bin/python; BIN=tools/llama.cpp/build-gcc13/bin; N=${MODEL##*/}; OUT=${OUT:-${SEED:+lora-seed$SEED}}; OUT=${OUT:-base${SAMPLE:+-cal$SAMPLE}}; BAD=0; Q=$PY
+SRC=models/quantized/$N/$N-BF16.gguf; W=$(mktemp -d "${TMPDIR:?}/gguf.XXXXXX"); trap 'rm -rf "$W"' EXIT
+[ -n "${SEED:-}" ] && [ -n "${SAMPLE:-}" ] && { echo "FAIL SEED and SAMPLE together are not supported"; exit 1; }
+IM=models/imatrix/$OUT; mkdir -p "$IM" "results/$OUT/$N"
+echo "[$(date)] job=$PBS_JOBID host=$(hostname) model=$MODEL calib=$CALIB tmp=$W"; nvidia-smi -L; df -h "$W" | tail -1
+if [ -n "${SEED:-}" ]; then  # LoRA specialist: merge the best epoch into the original weights, only in $TMPDIR
+  AD=models/lora/$N/seed$SEED; E=$($Q -c "import json; print(json.load(open('$AD/train.json'))['best_epoch'])") || exit 1
+  echo "adapter $AD/epoch$E"; mkdir -p "$W/m"; $Q src/train/merge_lora.py "$MODEL" "$AD/epoch$E" "$W/m/$N" || { echo "FAIL merge"; exit 1; }
+  SRC=$W/$N-BF16.gguf; case $N in Qwen3.5*) MTP=--no-mtp;; *) MTP=;; esac
+  $Q tools/llama.cpp/convert_hf_to_gguf.py "$W/m/$N" --outtype bf16 $MTP --outfile "$SRC" > "$W/convert.log" 2>&1 || { echo "FAIL convert"; tail -5 "$W/convert.log"; exit 1; }
+  rm -rf "${W:?}/m"; ls -l "$SRC" "models/quantized/$N/$N-BF16.gguf"
+fi
+[ -f "$SRC" ] || { echo "missing $SRC"; exit 1; }
+for C in ${CALIB//+/ }; do
+  # llama.cpp refuses IQ3_XXS and below without an imatrix
+  case $C in none) LEVELS="BF16 Q8_0 Q6_K Q5_K_M Q4_K_M IQ4_XS Q3_K_M Q2_K";; *) LEVELS="Q6_K Q5_K_M Q4_K_M IQ4_XS Q3_K_M IQ3_XXS Q2_K IQ2_XXS IQ1_S";; esac
+  IMX=()
+  if [ "$C" != none ]; then
+    I=$IM/$N-$C.imatrix.gguf
+    if [ ! -f "$I" ]; then
+      # LoRA models use exactly the calibration text of the original model
+      { [ -n "${SEED:-}" ] && cp "models/imatrix/base/$N-$C.txt" "$IM/$N-$C.txt"; } || { [ -n "${SAMPLE:-}" ] && [ -s "$IM/$N-$C.txt" ]; } || $PY src/quantize/calibration.py "$MODEL" "$C" "$IM/$N-$C.txt" ${SAMPLE:-1} || { echo "FAIL calibration text $C"; BAD=1; continue; }
+      LD_LIBRARY_PATH="$LLAMA_LD" $BIN/llama-imatrix -m "$SRC" -f "$IM/$N-$C.txt" -o "$W/imatrix.gguf" -ngl 99 -c 512 --chunks 170 $([ "$C" = task ] && echo --parse-special) > "$IM/$N-$C.log" 2>&1 \
+        && cp "$W/imatrix.gguf" "$I" || { echo "FAIL imatrix $C"; tail -5 "$IM/$N-$C.log"; BAD=1; continue; }
+    fi
+    grep -h 'computing over' "$IM/$N-$C.log"; IMX=(--imatrix "$I")
+  fi
+  for L in $LEVELS; do
+    R=$OUT/$N/${L}__$C; [ -f "results/$R/metrics.json" ] && { echo "skip $R"; continue; }
+    F=$SRC
+    if [ $L != BF16 ]; then
+      F=$W/$N-$L-$C.gguf
+      LD_LIBRARY_PATH="$LLAMA_LD" $BIN/llama-quantize "${IMX[@]}" "$SRC" "$F" $L 16 > "$W/q.log" 2>&1 || { echo "FAIL quantize $R: $(grep -iE 'error|failed|missing' "$W/q.log" | tail -1)"; BAD=1; continue; }
+    fi
+    $PY src/eval/run_gguf.py --model "$MODEL" --gguf "$F" --run "$R" ${LIMIT:+--limit $LIMIT} || { echo "FAIL eval $R"; BAD=1; }
+    [ $L != BF16 ] && { cp "$W/q.log" "results/$R/quantize.log"; rm -f "$F"; }
+  done
+done
+echo "[$(date)] done, failures=$BAD"; exit $BAD

@@ -1,0 +1,44 @@
+{
+ "args": {
+  "model": "meta-llama/Llama-3.2-3B-Instruct",
+  "seed": 43,
+  "check": null,
+  "epochs": 3,
+  "lr": 0.0001,
+  "batch": 16,
+  "micro": 16,
+  "checkpointing": false,
+  "max_steps": null,
+  "val_limit": null,
+  "log_every": null,
+  "no_guard": false
+ },
+ "best_epoch": 3,
+ "log": [
+  {
+   "epoch": 0,
+   "val_loss": 0.06012735535218627
+  },
+  {
+   "epoch": 1,
+   "step": 2400,
+   "val_loss": 0.0013478767084367112
+  },
+  {
+   "epoch": 2,
+   "step": 4800,
+   "val_loss": 0.00041729929984654423
+  },
+  {
+   "epoch": 3,
+   "step": 7200,
+   "val_loss": 0.00031158689367738105
+  }
+ ],
+ "steps": 7200,
+ "targets": 196,
+ "trainable": 48627712,
+ "seconds": 5017,
+ "peak_gib": 32.0,
+ "torch": "2.14.1+cu126"
+}
